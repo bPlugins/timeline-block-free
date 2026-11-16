@@ -41,30 +41,33 @@ if ( ! class_exists( __NAMESPACE__ . '\TLGB_PromoLink' ) ) {
 		const PROMO_URL = 'https://bplugins.com/products/timeline-block/pricing/?utm_source=admin&utm_medium=plugins&utm_campaign=bfcm2026';
 
 		/** Promotional link text */
-		const PROMO_TEXT = 'Upgrade to Pro & Save Up to 45% This Black Friday!';
+		const PROMO_TEXT = 'Black Friday Sale – Up to 45% OFF!';
 
 		/** Highlight color (Red bold) matching promotional style */
 		const PROMO_COLOR = '#ff7a00';
 
+		/** Basename of this free plugin */
+		private string $plugin_basename = '';
+
 		public function __construct() {
 			// 1. Hook specifically into this plugin's action links
-			$plugin_basename = defined( 'TLGB_PLUGIN_BASENAME' )
+			$this->plugin_basename = defined( 'TLGB_PLUGIN_BASENAME' )
 				? TLGB_PLUGIN_BASENAME
 				: plugin_basename( dirname( __DIR__ ) . '/plugin.php' );
 
 			$normalized_basename = function_exists( 'wp_normalize_path' )
-				? wp_normalize_path( $plugin_basename )
-				: str_replace( '\\', '/', $plugin_basename );
+				? wp_normalize_path( $this->plugin_basename )
+				: str_replace( '\\', '/', $this->plugin_basename );
 
-			add_filter( 'plugin_action_links_' . $plugin_basename, [ $this, 'add_promo_action_link' ], 99 );
-			add_filter( 'network_admin_plugin_action_links_' . $plugin_basename, [ $this, 'add_promo_action_link' ], 99 );
+			add_filter( 'plugin_action_links_' . $this->plugin_basename, [ $this, 'add_promo_action_link' ], 99 );
+			add_filter( 'network_admin_plugin_action_links_' . $this->plugin_basename, [ $this, 'add_promo_action_link' ], 99 );
 
-			if ( $normalized_basename !== $plugin_basename ) {
+			if ( $normalized_basename !== $this->plugin_basename ) {
 				add_filter( 'plugin_action_links_' . $normalized_basename, [ $this, 'add_promo_action_link' ], 99 );
 				add_filter( 'network_admin_plugin_action_links_' . $normalized_basename, [ $this, 'add_promo_action_link' ], 99 );
 			}
 
-			// 2. Generic fallback hook to guarantee it matches regardless of Windows path quirks
+			// 2. Generic fallback hook to guarantee it matches this free plugin
 			add_filter( 'plugin_action_links', [ $this, 'filter_generic_action_links' ], 99, 4 );
 			add_filter( 'network_admin_plugin_action_links', [ $this, 'filter_generic_action_links' ], 99, 4 );
 		}
@@ -110,7 +113,7 @@ if ( ! class_exists( __NAMESPACE__ . '\TLGB_PromoLink' ) ) {
 				'<a href="%1$s" target="_blank" rel="noopener noreferrer" style="color: %2$s; font-weight: bold;">%3$s</a>',
 				esc_url( self::PROMO_URL ),
 				esc_attr( self::PROMO_COLOR ),
-				esc_html__( 'Upgrade to Pro & Save Up to 45% This Black Friday!', 'timeline-block' )
+				esc_html__( 'Black Friday Sale – Up to 45% OFF!', 'timeline-block' )
 			);
 		}
 
@@ -137,7 +140,7 @@ if ( ! class_exists( __NAMESPACE__ . '\TLGB_PromoLink' ) ) {
 		}
 
 		/**
-		 * Fallback filter: Inspects all plugin rows and appends promo link for Timeline Block
+		 * Fallback filter: Inspects plugin rows and appends promo link ONLY for this Free plugin
 		 *
 		 * @param array  $actions     Current action links.
 		 * @param string $plugin_file Current plugin basename (e.g. timeline-block-block-free/plugin.php).
@@ -154,21 +157,31 @@ if ( ! class_exists( __NAMESPACE__ . '\TLGB_PromoLink' ) ) {
 				return $actions;
 			}
 
-			// If already added by the specific filter hook, don't duplicate
+			// If already added, don't duplicate
 			if ( isset( $actions['tlgb_bfcm_promo'] ) ) {
 				return $actions;
 			}
 
-			// Check if this row belongs to Timeline Block
+			// 1. NEVER add to the Pro / Premium plugin row!
+			$plugin_name = $plugin_data['Name'] ?? '';
+			if (
+				false !== strpos( $plugin_name, 'For Gutenberg' ) ||
+				false !== strpos( $plugin_name, ' Pro' ) ||
+				false !== strpos( (string) $plugin_file, '-pro/' )
+			) {
+				return $actions;
+			}
+
+			// 2. Only add to THIS free plugin row
 			$file_normalized = function_exists( 'wp_normalize_path' )
 				? wp_normalize_path( (string) $plugin_file )
 				: str_replace( '\\', '/', (string) $plugin_file );
 
-			if (
-				strpos( $file_normalized, 'timeline-block-block-free/plugin.php' ) !== false ||
-				strpos( $file_normalized, 'timeline-block-block/plugin.php' ) !== false ||
-				( ! empty( $plugin_data['Name'] ) && strpos( $plugin_data['Name'], 'Timeline Block' ) !== false )
-			) {
+			$basename_normalized = function_exists( 'wp_normalize_path' )
+				? wp_normalize_path( $this->plugin_basename )
+				: str_replace( '\\', '/', $this->plugin_basename );
+
+			if ( $file_normalized === $basename_normalized ) {
 				$actions['tlgb_bfcm_promo'] = $this->get_promo_html();
 			}
 
