@@ -162,6 +162,13 @@ export const welcomeInfo = () => ({
 
   changelogs: [
     {
+      version: "1.5.8 - 16 November 2026",
+      type: "update",
+      list: [
+        "<strong>Added:</strong> Discount Promo Banner in Dashboard."
+      ]
+    },
+    {
       version: "1.5.7 - 29 October 2026",
       type: "update",
       list: [
