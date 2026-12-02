@@ -8,10 +8,6 @@ if ( ! class_exists( __NAMESPACE__ . '\TLGB_PromoBanner' ) ) {
 
     class TLGB_PromoBanner {
         const DISMISSED_KEY   = 'tlgb_promo_banner_dismissed_permanent';
-        const EXPIRATION_DATE = '2026-12-05 23:59:59';
-
-        /** Target landing URL */
-        const COUPON_URL      = 'https://bplugins.com/products/timeline-block/pricing/?utm_source=admin&utm_medium=dashboard&utm_campaign=bfcm2026';
 
         public function __construct() {
             add_action( 'admin_notices',                     [ $this, 'render' ] );
@@ -62,15 +58,6 @@ if ( ! class_exists( __NAMESPACE__ . '\TLGB_PromoBanner' ) ) {
         }
 
         /**
-         * Check if current date is past December 5, 2026
-         */
-        private function is_expired(): bool {
-            $expiry_timestamp = strtotime( self::EXPIRATION_DATE );
-            $current_time     = time();
-            return ( $current_time > $expiry_timestamp );
-        }
-
-        /**
          * Check if current user has permanently dismissed the banner
          */
         private function is_dismissed(): bool {
@@ -86,22 +73,13 @@ if ( ! class_exists( __NAMESPACE__ . '\TLGB_PromoBanner' ) ) {
                 return true;
             }
 
-            // 2. Automatically remove after Dec 5, 2026
-            if ( $this->is_expired() ) {
+            // 2. Only while the sale runs and the site is not on Pro (see Deal)
+            if ( ! Deal::isActive() ) {
                 return true;
             }
 
             // 3. Never display again once dismissed by the user
             if ( $this->is_dismissed() ) {
-                return true;
-            }
-
-            // 4. Hide when the Pro add-on plugin is active (not this free plugin)
-            if ( defined( 'TLGB_PRO_ACTIVE' ) && TLGB_PRO_ACTIVE ) {
-                return true;
-            }
-            // Also hide if the premium slug folder exists and is active
-            if ( function_exists( 'is_plugin_active' ) && is_plugin_active( 'timeline-block-block-pro/plugin.php' ) ) {
                 return true;
             }
 
@@ -199,12 +177,22 @@ if ( ! class_exists( __NAMESPACE__ . '\TLGB_PromoBanner' ) ) {
             #tlgb-promo-banner .tlgb-text-stack {
                 display: flex;
                 flex-direction: column;
-                gap: 6px;
+                gap: 10px;
             }
             #tlgb-promo-banner .tlgb-headline {
-                font-size: 14px;
+                font-size: 16px;
                 font-weight: 700;
                 color: var(--bpl-dark);
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin: 0;
+                line-height: 1.3;
+            }
+            #tlgb-promo-banner .tlgb-subheadline{
+                font-size: 13px;
+                font-weight: 500;
+                color: #888888;
                 display: flex;
                 align-items: center;
                 gap: 8px;
@@ -356,7 +344,6 @@ if ( ! class_exists( __NAMESPACE__ . '\TLGB_PromoBanner' ) ) {
         public function render(): void {
             if ( $this->should_skip() ) { return; }
 
-            $coupon_url = esc_url( self::COUPON_URL );
             $icon_url   = esc_url( TLGB_DIR_URL . 'assets/images/timeline.png' );
             ?>
             <div id="tlgb-promo-banner" class="notice tlgb-promo-notice">
@@ -371,8 +358,16 @@ if ( ! class_exists( __NAMESPACE__ . '\TLGB_PromoBanner' ) ) {
                 <div class="tlgb-content-zone">
                     <div class="tlgb-text-stack">
                         <div class="tlgb-headline">
-                            <span><?php esc_html_e( 'Upgrade to Timeline Block Pro', 'timeline-block' ); ?></span>
-                            <span class="tlgb-discount-chip"><?php esc_html_e( 'Save up to 45%', 'timeline-block' ); ?></span>
+                            <span><?php
+                                echo esc_html( sprintf(
+                                    /* translators: %s: The discount, e.g. "45%" or "up to 60%". */
+                                    __( 'Timeline Block Biggest Black Friday Sale is Live – %s OFF!', 'timeline-block' ),
+                                    Deal::offText()
+                                ) );
+                            ?></span>
+                        </div>
+                        <div class="tlgb-subheadline">
+                            <span><?php esc_html_e( 'Upgrade to Timeline Block Pro at an exclusive Black Friday price! Unlock premium templates, stunning animations, interactive timelines, and powerful customization features to bring your stories to life!', 'timeline-block' ); ?></span>
                         </div>
                         <div class="tlgb-feature-chips">
                             <span><strong class="check-icon">✓</strong> <?php esc_html_e( 'Pro Timeline Themes', 'timeline-block' ); ?></span>
@@ -384,7 +379,7 @@ if ( ! class_exists( __NAMESPACE__ . '\TLGB_PromoBanner' ) ) {
                     </div>
 
                     <!-- CTA Button -->
-                    <a href="<?php echo esc_url( $coupon_url ); ?>" target="_blank" rel="noopener noreferrer" class="tlgb-btn-cta">
+                    <a href="<?php echo esc_url( Deal::url() ); ?>" class="tlgb-btn-cta">
                         <?php esc_html_e( 'Unlock PRO Features →', 'timeline-block' ); ?>
                     </a>
                 </div>

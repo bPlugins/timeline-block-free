@@ -1,5 +1,8 @@
-const slug = "timeline-block-block";
+import { __, sprintf } from '@wordpress/i18n';
+
 import { heroImage } from "./heroImage";
+
+const slug = "timeline-block-block";
 
 export const dashboardInfo = (info) => {
   const { version, isPremium, hasPro, licenseActiveNonce, deleteDataOnUninstall, uninstallNonce, adminUrl = '', nonce, action } = info;
@@ -161,6 +164,13 @@ export const welcomeInfo = () => ({
   },
 
   changelogs: [
+    {
+      version: "1.5.9 - 02 December 2026",
+      type: "update",
+      list: [
+        "<strong>Updated:</strong> Black Friday sale extended to 7 December 2026."
+      ]
+    },
     {
       version: "1.5.8 - 16 November 2026",
       type: "update",
@@ -550,3 +560,51 @@ export const pricingInfo = {
     selected: 3, // choose from licenses item
   }
 }
+
+// Sale page (the "Black Friday" submenu). Dates, discount and coupon come from PHP (TimelineBlock\Admin\Deal).
+export const dealPageInfo = (info) => {
+  const { version, endTime = 0, discount = 0, upTo = 0, coupon = '', dashboardUrl = '' } = info;
+  const { media, freemius } = dashboardInfo({ version });
+  const utm = 'utm_source=admin&utm_medium=deal-page&utm_campaign=bfcm2026';
+
+  const endDate = new Date(endTime).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+  return {
+    name: 'Timeline Block',
+    version,
+    media,
+    freemius,
+    deal: {
+      endTime,
+      discount,
+      upTo,
+      coupon,
+      label: __('Black Friday · Cyber Monday', 'timeline-block'),
+      licenses: pricingInfo.licenses,
+      featured: pricingInfo.featured.selected,
+      hero: {
+        description: __('You are on the free version. Upgrade at our lowest price of the year and unlock extra timeline themes, readymade templates, animations and the Pro timeline blocks.', 'timeline-block')
+      },
+      spotlight: {
+        licenses: 1,
+        cycle: 'lifetime',
+        items: [
+          { title: __('Timeline Shortcode', 'timeline-block'), description: __('Use Timeline Block anywhere on your site', 'timeline-block') },
+          { title: __('9 Extra Theme Designs', 'timeline-block'), description: __('Professional timeline themes beyond the free ones', 'timeline-block') },
+          { title: __('Classic Editor', 'timeline-block'), description: __('Advanced formatting for timeline content', 'timeline-block') },
+          { title: __('Custom Timeline Icons', 'timeline-block'), description: __('Customizable, styled icons for every item', 'timeline-block') },
+          { title: __('Advanced Design Tools', 'timeline-block'), description: __('Ultimate control over every part of the design', 'timeline-block') },
+          { title: __('Timeline Animations', 'timeline-block'), description: __('Speed, delay and direction control', 'timeline-block') }
+        ]
+      },
+      pricingUrl: `https://bplugins.com/products/timeline-block/pricing/?${utm}`,
+      supportUrl: 'https://bplugins.com/support/',
+      dashboardUrl,
+      terms: sprintf(
+        /* translators: %s: Last day of the sale. */
+        __('Sale ends %s. Prices are in USD.', 'timeline-block'),
+        endDate
+      )
+    }
+  };
+};
